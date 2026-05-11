@@ -1,0 +1,14 @@
+# Ejercicio 17 – misma app que Parte 3, pero imagen desde Docker Hub (sin build local)
+# Uso: docker compose -f docker-compose.hub.yaml up -d
+services:
+  web:
+    image: esteban9167/friendlyhello:latest
+    ports:
+      - "4000:80"
+  redis:
+    image: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - "./data:/data"
+    command: redis-server --appendonly yes

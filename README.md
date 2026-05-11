@@ -1,5 +1,13 @@
 # Taller de Docker
 
+## Integrantes del equipo
+
+| Nombre | Correo institucional |
+|--------|---------------------|
+| Juanita Parra | juanitapasu@unisabana.edu.co |
+| Alejandro Parra | alejandropaga@unisabana.edu.co |
+| Esteban Sequeda | estebansequeda@unisabana.edu.co |
+
 ## Crear imágenes propias
 
 Ya hemos visto cómo usar imágenes de terceros para crear aplicaciones y servicios. Pero, ¿qué pasa si no hay ninguna imagen que tenga lo que queremos? ¿O si queremos hacer una imagen de nuestra aplicación para distribuirla?
@@ -65,6 +73,12 @@ Removing intermediate container 83b5498790ca
 Successfully built f738f117d4b6
 Successfully tagged helloapp:v1
 ```
+
+#### Evidencia: build `helloapp:v1`
+
+Salida del comando `docker build -t helloapp:v1 .` en `~/Sites/hello-world`:
+
+![Captura: docker build helloapp:v1](imagenes/img.png)
 
 Y podremos ver que una nueva imagen está instalada en nuestro equipo:
 
@@ -173,6 +187,12 @@ REPOSITORY          TAG                 IMAGE ID            CREATED             
 friendlyhello       latest              88a822b3107c        56 seconds ago      132MB
 ```
 
+#### Evidencia: build `friendlyhello`
+
+Salida del comando `docker build -t friendlyhello .` en `~/Sites/friendlyhello`:
+
+![Captura: docker build friendlyhello](imagenes/img%201.png)
+
 ## Probar nuestro contenedor
 
 Vamos a arrancar nuestro contenedor y probar la aplicación:
@@ -239,6 +259,29 @@ La principal diferencia con respecto al capítulo anterior, es que en un servici
 
 Esta es una manera de integrar las dos herramientas que nos proporciona Docker: la creación de imágenes y la composición de aplicaciones con servicios.
 
+Para levantar los servicios y comprobar los contenedores:
+
+```bash
+docker compose up -d
+docker ps
+```
+
+#### Evidencia: Compose y `docker ps`
+
+![Captura: docker compose up -d y docker ps](imagenes/img%202.png)
+
+Abre **http://localhost:4000** en el navegador. Deberías ver la aplicación con **Hostname** y el contador **Visits** incrementándose al recargar (Redis activo).
+
+#### Evidencia: aplicación en el navegador
+
+Primera carga en `http://localhost:4000`:
+
+![Captura: localhost:4000 primera carga](imagenes/img%203.png)
+
+Tras recargar la página, **Visits** aumenta:
+
+![Captura: localhost:4000 tras recargar](imagenes/img%204.png)
+
 ## Balanceo de carga
 
 Vamos a modificar nuestro `docker-compose.yaml`:
@@ -250,34 +293,32 @@ services:
     web:
         build: .
         labels:
-        - "traefik.enable=true"
-        - "traefik.http.routers.web.rule=Host(`localhost`)"
-        - "traefik.http.routers.web.entrypoints=web"
-        - "traefik.http.services.web.loadbalancer.server.port=80"
+            - "traefik.enable=true"
+            - "traefik.http.routers.web.rule=Host(`localhost`)"
+            - "traefik.http.routers.web.entrypoints=web"
+            - "traefik.http.services.web.loadbalancer.server.port=80"
     redis:
         image: redis
         volumes:
             - "./data:/data"
         command: redis-server --appendonly yes
         labels:
-        - "traefik.enable=false"
+            - "traefik.enable=false"
     traefik:
         image: traefik:v2.3
         command:
-        - "--log.level=DEBUG"
-        - "--api.insecure=true"
-        - "--providers.docker=true"
-        - "--providers.docker.exposedByDefault=false"
-        - "--entrypoints.web.address=:4000"
+            - "--log.level=DEBUG"
+            - "--api.insecure=true"
+            - "--providers.docker=true"
+            - "--providers.docker.exposedByDefault=false"
+            - "--entrypoints.web.address=:4000"
         ports:
-        - "4000:4000" # Exponer Traefik en el puerto 4000 de localhost
-        - "8080:8080" # Dashboard de Traefik
+            - "4000:4000" # Exponer Traefik en el puerto 4000 de localhost
+            - "8080:8080" # Dashboard de Traefik
         volumes:
-        - "/var/run/docker.sock:/var/run/docker.sock"
+            - "/var/run/docker.sock:/var/run/docker.sock"
         labels:
-        - "traef
-
-ik.enable=true"
+            - "traefik.enable=true"
 ```
 
 En este caso, el servicio web no va a tener acceso al exterior (hemos eliminado el parámetro ports). En su lugar hemos añadido un balanceador de carga (el servicio traefik).
